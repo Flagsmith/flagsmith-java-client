@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -17,6 +18,8 @@ import com.flagsmith.MapperFactory;
 import com.flagsmith.config.FlagsmithConfig;
 import com.flagsmith.config.Retry;
 import java.io.IOException;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import lombok.SneakyThrows;
 import okhttp3.Response;
@@ -105,6 +108,7 @@ public class AnalyticsProcessorTest {
   @Test
   public void testClose_FlushesPendingAnalyticsBeforeShutdown() {
     analytics.trackFeature("foo");
+    Assertions.assertFalse(analytics.getAnalyticsData().isEmpty());
 
     analytics.close();
 
@@ -112,6 +116,35 @@ public class AnalyticsProcessorTest {
     inOrder.verify(requestProcessor).executeAsync(any(), any());
     inOrder.verify(requestProcessor).close();
     Assertions.assertTrue(analytics.getAnalyticsData().isEmpty());
+  }
+
+  @Test
+  @SneakyThrows
+  public void testClose_WaitsForActiveFlushBeforeShutdown() {
+    CountDownLatch flushStarted = new CountDownLatch(1);
+    CountDownLatch finishFlush = new CountDownLatch(1);
+    when(api.newPostRequest(any(), any())).thenAnswer(invocation -> {
+      flushStarted.countDown();
+      finishFlush.await(5, TimeUnit.SECONDS);
+      return null;
+    });
+    analytics.trackFeature("foo");
+    Thread flusher = new Thread(analytics::flush);
+    flusher.start();
+    Assertions.assertTrue(flushStarted.await(5, TimeUnit.SECONDS));
+
+    Thread closer = new Thread(analytics::close);
+    closer.start();
+    closer.join(500);
+    verify(requestProcessor, never()).close();
+
+    finishFlush.countDown();
+    flusher.join(5000);
+    closer.join(5000);
+
+    InOrder inOrder = inOrder(requestProcessor);
+    inOrder.verify(requestProcessor).executeAsync(any(), any());
+    inOrder.verify(requestProcessor).close();
   }
 
   @Test
