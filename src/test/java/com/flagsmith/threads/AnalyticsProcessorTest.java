@@ -3,6 +3,7 @@ package com.flagsmith.threads;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -23,6 +24,7 @@ import okhttp3.mock.MockInterceptor;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 public class AnalyticsProcessorTest {
 
@@ -98,6 +100,18 @@ public class AnalyticsProcessorTest {
 
     // Then
     verify(requestProcessor, times(1)).close();
+  }
+
+  @Test
+  public void testClose_FlushesPendingAnalyticsBeforeShutdown() {
+    analytics.trackFeature("foo");
+
+    analytics.close();
+
+    InOrder inOrder = inOrder(requestProcessor);
+    inOrder.verify(requestProcessor).executeAsync(any(), any());
+    inOrder.verify(requestProcessor).close();
+    Assertions.assertTrue(analytics.getAnalyticsData().isEmpty());
   }
 
   @Test

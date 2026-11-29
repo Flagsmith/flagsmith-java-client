@@ -161,7 +161,11 @@ public class AnalyticsProcessor {
     nextFlush = Instant.now().getEpochSecond() + analyticsTimer;
   }
 
+  /**
+   * Send the analytics data still buffered, then release the request processor.
+   */
   public void close() {
+    this.flush();
     this.requestProcessor.close();
   }
 }
