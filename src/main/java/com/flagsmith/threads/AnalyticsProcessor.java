@@ -6,6 +6,7 @@ import com.flagsmith.FlagsmithLogger;
 import com.flagsmith.MapperFactory;
 import com.flagsmith.interfaces.FlagsmithSdk;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -112,36 +113,50 @@ public class AnalyticsProcessor {
   /**
    * Push the analytics to the server.
    */
-  public void flush() {
-    // Make sure analytics data is only flushed once.
-    if (isFlushing.compareAndSet(false, true)) {
+  public synchronized void flush() {
+    if (!isFlushing.compareAndSet(false, true)) {
+      return;
+    }
+
+    try {
       if (analyticsData.isEmpty()) {
-        isFlushing.set(false);
         return;
       }
 
-      String response;
-
+      Map<String, LongAdder> batch = new HashMap<>(analyticsData);
+      String payload;
       try {
         ObjectMapper mapper = MapperFactory.getMapper();
-        response = mapper.writeValueAsString(analyticsData);
-        analyticsData.clear();
+        payload = mapper.writeValueAsString(batch);
       } catch (JsonProcessingException jpe) {
         logger.error("Error parsing analytics data to JSON.", jpe);
-        isFlushing.set(false);
         return;
       }
 
       MediaType json = MediaType.get("application/json; charset=utf-8");
-      RequestBody body = RequestBody.create(response, json);
-
+      RequestBody body = RequestBody.create(payload, json);
       Request request = api.newPostRequest(getAnalyticsUrl(), body);
-
-      getRequestProcessor().executeAsync(request, Boolean.FALSE);
+      analyticsData.clear();
+      try {
+        getRequestProcessor().submitForStatus(request).whenComplete((success, error) -> {
+          if (!Boolean.TRUE.equals(success)) {
+            restore(batch);
+          }
+        });
+      } catch (RuntimeException e) {
+        restore(batch);
+        throw e;
+      }
 
       setNextFlush();
+    } finally {
       isFlushing.set(false);
     }
+  }
+
+  private synchronized void restore(Map<String, LongAdder> batch) {
+    batch.forEach((feature, count) ->
+        analyticsData.computeIfAbsent(feature, key -> new LongAdder()).add(count.longValue()));
   }
 
   /**
@@ -149,7 +164,7 @@ public class AnalyticsProcessor {
    *
    * @param featureName name of the feature to track evaluation for
    */
-  public void trackFeature(String featureName) {
+  public synchronized void trackFeature(String featureName) {
     analyticsData.computeIfAbsent(featureName, k -> new LongAdder()).increment();
 
     if (nextFlush.compareTo(Instant.now().getEpochSecond()) < 0) {

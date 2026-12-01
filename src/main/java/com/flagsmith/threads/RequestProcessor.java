@@ -96,6 +96,23 @@ public class RequestProcessor {
    */
   public <T> CompletableFuture<T> submit(
       Request request, TypeReference<T> clazz, Boolean doThrow, Retry retries) {
+    return submit(request, doThrow, retries, response -> {
+      ObjectMapper mapper = MapperFactory.getMapper();
+      return mapper.readValue(response.body().string(), clazz);
+    });
+  }
+
+  CompletableFuture<Boolean> submitForStatus(Request request) {
+    return submit(request, false, retries, response -> true);
+  }
+
+  @FunctionalInterface
+  private interface ResponseReader<T> {
+    T read(Response response) throws IOException;
+  }
+
+  private <T> CompletableFuture<T> submit(
+      Request request, Boolean doThrow, Retry retries, ResponseReader<T> reader) {
     CompletableFuture<T> completableFuture = new CompletableFuture<>();
     Retry localRetry = retries.toBuilder().build();
     // run the execute method in a fixed thread with retries.
@@ -111,8 +128,7 @@ public class RequestProcessor {
           try (Response response = call.execute()) {
             statusCode = response.code();
             if (response.isSuccessful()) {
-              ObjectMapper mapper = MapperFactory.getMapper();
-              completableFuture.complete(mapper.readValue(response.body().string(), clazz));
+              completableFuture.complete(reader.read(response));
               // break the while
               break;
 
