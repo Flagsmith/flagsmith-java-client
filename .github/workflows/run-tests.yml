@@ -6,6 +6,9 @@ on:
       - main
   pull_request:
 
+permissions:
+  contents: read  # Check out, build and test only
+
 jobs:
   test:
     runs-on: ubuntu-latest

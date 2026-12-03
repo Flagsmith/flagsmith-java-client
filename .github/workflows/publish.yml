@@ -8,6 +8,9 @@ on:
     tags:
       - "*"
 
+permissions:
+  contents: read  # Check out the repository; Maven Central publishing uses OSSRH secrets
+
 jobs:
   publish-to-maven-central:
     runs-on: ubuntu-latest
