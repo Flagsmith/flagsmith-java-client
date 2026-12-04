@@ -6,7 +6,7 @@ name: "Publish to Maven Central"
 on:
   push:
     tags:
-      - "*"
+      - "v*"
 
 permissions:
   contents: read  # Check out the repository; Maven Central publishing uses OSSRH secrets
