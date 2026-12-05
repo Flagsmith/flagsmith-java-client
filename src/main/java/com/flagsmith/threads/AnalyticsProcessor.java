@@ -112,7 +112,7 @@ public class AnalyticsProcessor {
   /**
    * Push the analytics to the server.
    */
-  public void flush() {
+  public synchronized void flush() {
     // Make sure analytics data is only flushed once.
     if (isFlushing.compareAndSet(false, true)) {
       if (analyticsData.isEmpty()) {
@@ -161,7 +161,12 @@ public class AnalyticsProcessor {
     nextFlush = Instant.now().getEpochSecond() + analyticsTimer;
   }
 
-  public void close() {
+  /**
+   * Send the analytics data still buffered, then release the request processor.
+   * Waits for a flush running on another thread to hand over its request first.
+   */
+  public synchronized void close() {
+    this.flush();
     this.requestProcessor.close();
   }
 }
