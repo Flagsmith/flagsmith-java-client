@@ -1,5 +1,25 @@
 # Changelog
 
+## [8.6.1](https://github.com/Flagsmith/flagsmith-java-client/compare/v8.6.0...v8.6.1) (2026-12-05)
+
+
+### CI
+
+* Add explicit GITHUB_TOKEN permissions to workflows ([#265](https://github.com/Flagsmith/flagsmith-java-client/issues/265)) ([6a73efc](https://github.com/Flagsmith/flagsmith-java-client/commit/6a73efc7e7a855eba88773d0515ba535560b949c))
+* Publish from a protected environment and pin actions ([#266](https://github.com/Flagsmith/flagsmith-java-client/issues/266)) ([ed6a411](https://github.com/Flagsmith/flagsmith-java-client/commit/ed6a411d7667180d083f62a23d78971856984345))
+* Update sdk-spec to v0.10.1 ([#267](https://github.com/Flagsmith/flagsmith-java-client/issues/267)) ([b636a84](https://github.com/Flagsmith/flagsmith-java-client/commit/b636a844d235034b9148072a35db55db3827b7c5))
+
+
+### Dependency Updates
+
+* Update dependency com.google.guava:guava to v33.8.0 [SECURITY] ([#263](https://github.com/Flagsmith/flagsmith-java-client/issues/263)) ([d6a168d](https://github.com/Flagsmith/flagsmith-java-client/commit/d6a168d88e98c54a9ee4afcad7ed912c713fb1bd))
+
+
+### Other
+
+* remove release-please workflow ([#258](https://github.com/Flagsmith/flagsmith-java-client/issues/258)) ([f79fe42](https://github.com/Flagsmith/flagsmith-java-client/commit/f79fe42a7ca99fea865a14098665e516608a035c))
+* Use the shared Renovate preset ([#262](https://github.com/Flagsmith/flagsmith-java-client/issues/262)) ([ea55062](https://github.com/Flagsmith/flagsmith-java-client/commit/ea5506227b9fe37408bc18bed86a691467973dc9))
+
 ## [8.6.0](https://github.com/Flagsmith/flagsmith-java-client/compare/v8.5.0...v8.6.0) (2026-11-23)
 
 
